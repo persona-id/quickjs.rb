@@ -858,6 +858,17 @@ describe "PolyfillCrypto" do
       code = "crypto.getRandomValues({})"
       _ { ::Quickjs.eval_code(code, @options) }.must_raise Quickjs::TypeError
     end
+
+    it "fills the current length of a view over a grown resizable ArrayBuffer" do
+      code = <<~JS
+        const buffer = new ArrayBuffer(4, { maxByteLength: 64 });
+        const view = new Uint8Array(buffer);
+        buffer.resize(64);
+        crypto.getRandomValues(view);
+        view.subarray(4).some(b => b !== 0)
+      JS
+      _(::Quickjs.eval_code(code, @options)).must_equal true
+    end
   end
 
   describe "randomUUID" do
